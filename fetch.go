@@ -25,6 +25,9 @@ type Config struct {
 	Method  string
 	Body    string
 	Headers map[string]string
+	// While SetHttpClient will set the HTTP client globally,
+	// this setting will override it if provided in the HTTP request.
+	Client *http.Client
 }
 
 func Get[T any](url string, config ...Config) (T, error) {
@@ -148,7 +151,11 @@ func Do[T any](url string, config ...Config) (T, error) {
 	if mock {
 		res = mockDNS(url, req).response()
 	} else {
-		res, err = httpClient.Do(req)
+		client := httpClient
+		if cfg.Client != nil {
+			client = cfg.Client
+		}
+		res, err = client.Do(req)
 		if err != nil {
 			var t T
 			return t, nonHttpErr("failed request: ", err)
